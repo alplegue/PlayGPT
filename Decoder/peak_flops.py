@@ -13,10 +13,10 @@ for dtype in [torch.float32, torch.bfloat16]:
     b = torch.randn(N, N, device=device, dtype=dtype)
     for _ in range(5):  # warm-up
         a @ b
-    torch.mps.synchronize()
+    torch.cuda.synchronize()
     t0 = time.time()
     for _ in range(ITERS):
         a @ b
-    torch.mps.synchronize()
+    torch.cuda.synchronize()
     print(f"{dtype}: {2 * N**3 * ITERS / (time.time() - t0) / 1e12:.2f} TFLOP/s")
 
