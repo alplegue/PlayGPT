@@ -15,6 +15,7 @@ parser.add_argument("--top_k", type=int, default=20)
 args = parser.parse_args()
 
 device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+print(device)
 
 ckpt = torch.load(args.ckpt, map_location=device)
 model = DecoderOnlyTransformerOpt(**ckpt["config"]).to(device)
