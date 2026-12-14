@@ -5,5 +5,5 @@ logs
 **/.DS_Store
 *.pt
 analysis.ipynb
-Decoder/ssh_colab
-Decoder/ssh_colab.pub
+ssh_colab*
+*.egg-info
