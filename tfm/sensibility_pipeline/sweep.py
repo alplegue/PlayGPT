@@ -51,3 +51,12 @@ def run_sweep(ckpt_path, rel_err, out_path, device="cuda"):
                     f.flush()
                     print(f"{proj} L{layer} {method}: params {rec['params']}/{rec['dense_params']} "
                           f"err {achieved:.3f} loss {loss:.4f} (+{loss - base:.4f}) {rec['structure']}")
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("ckpt_path", type=str)
+    parser.add_argument("rel_err", type=float)
+    parser.add_argument("out_path", type=str)
+    args = parser.parse_args()
+    run_sweep(args.ckpt_path, args.rel_err, args.out_path)
