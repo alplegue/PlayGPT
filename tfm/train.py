@@ -119,7 +119,6 @@ if __name__ == "__main__":
     n = int(0.9 * len(text))
     train_text, val_text = text[:n], text[n:]
     train_cfg = dict(steps=10000, batch_size=32, lr=1e-3, eval_every=100)
-    os.makedirs("logs", exist_ok=True)
 
     for transformer in transformers:
 
