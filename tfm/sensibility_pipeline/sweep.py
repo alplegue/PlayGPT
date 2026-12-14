@@ -1,7 +1,7 @@
 import json
 import os
 import torch
-from tfm.sensibility_pipeline.exp_utils import load, val_tokens, eval_loss, split_qkv, LowRankLinear
+from exp_utils import load, val_tokens, eval_loss, split_qkv, LowRankLinear
 from mpo_linear import MPOLinear
 
 FACTORS = {64: [4, 4, 4], 128: [4, 4, 8]}  # width -> MPO factors (d = 3); a new width raises KeyError
