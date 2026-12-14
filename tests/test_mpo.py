@@ -6,7 +6,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.func import functional_call
 
-from MPO import MPOLinear
+from tfm.mpo import MPOLinear
 
 MODES = ["dense", "sweep", "split", "einsum"]
 SHAPES = [  # (out_factors, in_factors)

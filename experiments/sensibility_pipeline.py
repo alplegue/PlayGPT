@@ -1,8 +1,8 @@
 import torch
 import torch.nn as nn
 from tokenizers import Tokenizer
-from model_optimized import DecoderOnlyTransformerOpt
-from train import load_text
+from tfm.model_optimized import DecoderOnlyTransformerOpt
+from tfm.train import load_text, PATH
 
 
 def load(path, device):
@@ -13,7 +13,7 @@ def load(path, device):
     return model.eval(), ck
 
 
-def val_tokens(ck, text_path="quijote.txt"):
+def val_tokens(ck, text_path=PATH):
     """Same 90/10 split as training, encoded with the checkpoint's own tokenizer."""
     text = load_text(text_path)
     val_text = text[int(0.9 * len(text)):]

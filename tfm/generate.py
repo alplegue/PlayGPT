@@ -2,12 +2,12 @@ import argparse
 import time
 import torch
 from tokenizers import Tokenizer
-from model import DecoderOnlyTransformer
-from model_optimized import DecoderOnlyTransformerOpt
-from train import PERMITTED
+from tfm.model import DecoderOnlyTransformer
+from tfm.model_optimized import DecoderOnlyTransformerOpt
+from tfm.train import PERMITTED, CKPT_DIR
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--ckpt", default="cervantes_DecoderOnlyTransformerOpt_bpe-512.pt")
+parser.add_argument("--ckpt", default=CKPT_DIR / "cervantes_DecoderOnlyTransformerOpt_bpe-512.pt")
 parser.add_argument("--prompt", default="\n")
 parser.add_argument("--tokens", type=int, default=100)
 parser.add_argument("--temperature", type=float, default=0.8)

@@ -3,8 +3,8 @@ import json
 import time
 import torch
 from tokenizers import Tokenizer, models, pre_tokenizers, trainers, decoders
-from model import DecoderOnlyTransformer
-from model_optimized import DecoderOnlyTransformerOpt
+from tfm.model import DecoderOnlyTransformer
+from tfm.model_optimized import DecoderOnlyTransformerOpt
 
 
 '''''I would like to remark some optimizations that have been made in the model_optimized.py file:
@@ -17,7 +17,11 @@ from model_optimized import DecoderOnlyTransformerOpt
     - fused calculations in the AdamW optimizer, reduction of kernel launches
     '''
 
-PATH = "quijote.txt"
+from tfm import ROOT
+
+PATH = ROOT / "data/quijote.txt"
+LOG_DIR = ROOT / "logs"
+CKPT_DIR = ROOT / "checkpoints"
 PERMITTED = set("abcdefghijklmnñopqrstuvwxyzáéíóúü"
                "ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚÜ"
                " \n.,;:¡!¿?-'\"()")
@@ -108,6 +112,7 @@ SEED = 0
 PEAK_TFLOPS = {True: 2.83, False: 2.54}  # amp (bf16) / fp32, measured with peak_flops.py on M4
 
 if __name__ == "__main__":
+    LOG_DIR.mkdir(exist_ok=True)
 
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     text = load_text(PATH)
@@ -172,6 +177,6 @@ if __name__ == "__main__":
                                      tflops=ttp * fpt / 1e12, mfu=ttp * fpt / 1e12 / peak)
                                 for s, t, v, ttp in history],
                 }
-                with open(f"logs/{stamp}_{run}.json", "w") as f:
+                with open(LOG_DIR / f"{stamp}_{run}.json", "w") as f:
                     json.dump(log, f, indent=2)
-                torch.save({"model": raw_model.state_dict(), "config": config, **tok_state}, f"cervantes_{transformer.__name__}_{name}.pt")
+                torch.save({"model": raw_model.state_dict(), "config": config, **tok_state}, CKPT_DIR / f"cervantes_{transformer.__name__}_{name}.pt")
