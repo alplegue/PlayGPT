@@ -46,8 +46,8 @@ learning/       Coursework: Karpathy's Zero to Hero (micrograd, makemore) and Te
 Requires Python ≥ 3.10.
 
 ```bash
-git clone https://github.com/alplegue/PlayBERT.git
-cd PlayBERT
+git clone https://github.com/alplegue/PlayGPT.git
+cd PlayGPT
 pip install torch tokenizers pytest          # core
 pip install tensorkrowch pandas matplotlib    # notebooks
 pip install -e .                              # makes `tfm` importable from anywhere
