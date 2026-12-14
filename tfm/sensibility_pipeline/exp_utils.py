@@ -1,8 +1,8 @@
 import torch
 import torch.nn as nn
 from tokenizers import Tokenizer
-from model_optimized import DecoderOnlyTransformerOpt
-from train import load_text, PATH
+from tfm.model_optimized import DecoderOnlyTransformerOpt
+from tfm.train import load_text, PATH
 
 
 def load(path, device):
