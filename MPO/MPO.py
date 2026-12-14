@@ -8,11 +8,12 @@ class MPOLinear(nn.Module):
 
     def __init__(self, cores, out_factors, in_factors, bias=None):
         super().__init__()
-        assert len(cores) == len(out_factors) == len(in_factors)
-        assert cores[0].shape[0] == 1 and cores[-1].shape[-1] == 1
+        assert len(cores) == len(out_factors) == len(in_factors)  # number of cores equals number of in and out factors
+        assert cores[0].shape[0] == 1 and cores[-1].shape[-1] == 1. # first and last cores have bond dimension 1 on their respective edges
         for k, c in enumerate(cores):
-            assert c.shape[1:3] == (out_factors[k], in_factors[k]), f"core {k}: {tuple(c.shape)}"
-            assert k == 0 or c.shape[0] == cores[k - 1].shape[-1], f"bond {k - 1} mismatch"
+            assert c.shape[1:3] == (out_factors[k], in_factors[k]), f"core {k}: {tuple(c.shape)}" # each core's outputs and inputs match the correspondinf factors
+            assert k == 0 or c.shape[0] == cores[k - 1].shape[-1], f"bond {k - 1} mismatch" # the right bond dimension of the current edge corresponds to the left bond of the consecutive core
+
         self.out_factors, self.in_factors = list(out_factors), list(in_factors)
         self.cores = nn.ParameterList(nn.Parameter(c) for c in cores)
         self.bias = None if bias is None else nn.Parameter(bias)
@@ -23,7 +24,7 @@ class MPOLinear(nn.Module):
 
     @classmethod
     def from_linear(cls, linear, out_factors, in_factors, *, max_bond=None, rel_err=None, ranks=None,
-                    svd_dtype=torch.float64):
+                    svd_dtype=torch.float64): 
         """TT-SVD of linear.weight; the most restrictive of max_bond / rel_err / ranks wins."""
         W = linear.weight.detach()
         cores, spectra, errs = cls.tt_svd(W.to(svd_dtype), out_factors, in_factors,
@@ -43,7 +44,7 @@ class MPOLinear(nn.Module):
         delta = MPOLinear._delta(torch.linalg.norm(W), rel_err, d)
         cores, spectra, errs, r = [], [], [], 1
         for k in range(d - 1):
-            U, S, Vh = torch.linalg.svd(rest.reshape(r * o[k] * i[k], -1), full_matrices=False)
+            U, S, Vh = torch.linalg.svd(rest.reshape(r * o[k] * i[k], -1), full_matrices=False) # SVD thin
             q = MPOLinear._rank(S, k, max_bond, delta, ranks)
             spectra.append(S); errs.append(torch.linalg.norm(S[q:]))
             cores.append(U[:, :q].reshape(r, o[k], i[k], q))
@@ -67,7 +68,7 @@ class MPOLinear(nn.Module):
     def _rank(S, k, max_bond, delta, ranks):
         q = S.numel()
         if delta is not None:  # tail[j] = ||S[j:]||; keep until the dropped tail fits in delta
-            tail = S.flip(0).pow(2).cumsum(0).flip(0).sqrt()
+            tail = S.flip(0).pow(2).cumsum(0).flip(0).sqrt() 
             q = max(1, int((tail > delta).sum()))
         if max_bond is not None:
             q = min(q, max_bond)
