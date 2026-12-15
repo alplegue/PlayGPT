@@ -2,7 +2,7 @@
 
 **Compressing a small decoder-only transformer with tensor networks.**
 
-This is the working repository for my MSc thesis at UPM on model tensorization. It holds a character/BPE-level GPT trained on *Don Quijote*, used as a testbed. It also holds `MPOLinear`, a drop-in replacement for `nn.Linear` that stores the weight matrix as a Matrix Product Operator (MPO, also called a tensor train). The compression and its sensitivity analysis are built on these two pieces. The tensorization is done under the supervision of the author of [TensorKrowch](https://github.com/joserapa98/tensorkrowch).
+This is the working repository for my MSc thesis at UPM on model tensorization. It holds a character/BPE-level GPT trained on *Don Quijote*, used as a testbed. It also holds `MPOLinear`, a drop-in replacement for `nn.Linear` that stores the weight matrix as a Matrix Product Operator (MPO, also called a tensor train). The compression and its sensitivity analysis are built on these two pieces. This thesis is being conducted under the supervision of Prof. José Ramón Pareja Monturiol [TensorKrowch](https://github.com/joserapa98/tensorkrowch).
 
 > Status: work in progress. The baseline models and the MPO layer are done and tested. The per-layer sensitivity study is under way.
 
