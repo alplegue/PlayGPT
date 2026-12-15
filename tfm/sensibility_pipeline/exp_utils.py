@@ -13,14 +13,17 @@ def load(path, device):
     return model.eval(), ck
 
 
-def val_tokens(ck, text_path=PATH):
-    """Same 90/10 split as training, encoded with the checkpoint's own tokenizer."""
+def split_tokens(ck, text_path=PATH):
+    """(train, val) with the same 90/10 split as training, encoded with the checkpoint's own tokenizer."""
     text = load_text(text_path)
-    val_text = text[int(0.9 * len(text)):]
+    n = int(0.9 * len(text))
     if "tokenizer" in ck:
-        return torch.tensor(Tokenizer.from_str(ck["tokenizer"]).encode(val_text).ids)
-    stoi = {c: i for i, c in enumerate(ck["chars"])}
-    return torch.tensor([stoi[c] for c in val_text])
+        tok = Tokenizer.from_str(ck["tokenizer"])
+        encode = lambda s: tok.encode(s).ids
+    else:
+        stoi = {c: i for i, c in enumerate(ck["chars"])}
+        encode = lambda s: [stoi[c] for c in s]
+    return torch.tensor(encode(text[:n])), torch.tensor(encode(text[n:]))
 
 
 @torch.no_grad()

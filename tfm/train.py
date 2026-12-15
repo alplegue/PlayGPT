@@ -89,7 +89,7 @@ def train(model, train_data, val_data, steps, batch_size, amp, fpt, lr=1e-3, eva
     for step, (x, y) in enumerate(batches(train_data, steps, batch_size, model.block_size)):
         if step % eval_every == 0:
             if step > 0:
-                torch.mps.synchronize()
+                sync()
                 training_throughput = batch_size * model.block_size * eval_every / (time.time() - t0)
             train_loss = evaluate(model, train_data, batch_size, amp)
             val_loss = evaluate(model, val_data, batch_size, amp)
@@ -107,30 +107,50 @@ def train(model, train_data, val_data, steps, batch_size, amp, fpt, lr=1e-3, eva
     return history
 
 
-transformers = [DecoderOnlyTransformerOpt, DecoderOnlyTransformer]
+def sync():
+    torch.cuda.synchronize() if device == "cuda" else torch.mps.synchronize()
+
+
 SEED = 0
-PEAK_TFLOPS = {True: 2.83, False: 2.54}  # amp (bf16) / fp32, measured with peak_flops.py on M4
+PEAK_TFLOPS = {"mps": {True: 2.83, False: 2.54}}  # amp (bf16) / fp32, measured with peak_flops.py on M4; none for cuda yet
 
 if __name__ == "__main__":
-    LOG_DIR.mkdir(exist_ok=True)
+    import argparse
+    parser = argparse.ArgumentParser(description="No args: full benchmark grid. With --d_model: one Opt / BPE-512 / compiled run.")
+    parser.add_argument("--d_model", type=int)
+    parser.add_argument("--n_layers", type=int, default=4)
+    parser.add_argument("--n_heads", type=int, default=4)
+    parser.add_argument("--steps", type=int, default=10000)
+    parser.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--tag", default="", help="suffix for the checkpoint/log name, so the default checkpoints are not overwritten")
+    args = parser.parse_args()
 
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    LOG_DIR.mkdir(exist_ok=True)
+    device = "cuda" if torch.cuda.is_available() else "mps"
     text = load_text(PATH)
     n = int(0.9 * len(text))
     train_text, val_text = text[:n], text[n:]
-    train_cfg = dict(steps=10000, batch_size=32, lr=1e-3, eval_every=100)
+    train_cfg = dict(steps=args.steps, batch_size=32, lr=1e-3, eval_every=100)
+    model_cfg = dict(block_size=64, d_model=128, n_heads=4, n_layers=4)
+    transformers = [DecoderOnlyTransformerOpt, DecoderOnlyTransformer]
+    tokenizers = [("char", None), ("bpe-512", 512)]
+    precisions = [(True, True), (True, False), (False, True), (False, False)]  # (compile, amp)
+    if args.d_model:
+        model_cfg |= dict(d_model=args.d_model, n_heads=args.n_heads, n_layers=args.n_layers)
+        transformers, tokenizers, precisions = [DecoderOnlyTransformerOpt], [("bpe-512", 512)], [(True, args.amp)]
+    suffix = f"_{args.tag}" if args.tag else ""
 
     for transformer in transformers:
 
-        for name, bpe_vocab in [("char", None), ("bpe-512", 512)]:
+        for name, bpe_vocab in tokenizers:
 
             train_data, val_data, vocab_size, tok_state = tokenize(train_text, val_text, bpe_vocab)
             train_data = train_data.to(device)
             val_data = val_data.to(device)
 
-            config = dict(vocab_size=vocab_size, block_size=64, d_model=128, n_heads=4, n_layers=4)
+            config = dict(vocab_size=vocab_size, **model_cfg)
 
-            for use_compile, amp in [(True, True), (True, False), (False, True), (False, False)]:
+            for use_compile, amp in precisions:
 
                 torch.manual_seed(SEED)
                 cfg = train_cfg | dict(amp=amp)
@@ -145,18 +165,18 @@ if __name__ == "__main__":
                 evaluate(model, val_data, cfg["batch_size"], amp, iters=1)
 
                 fpt = flops_per_token(raw_model, config["n_layers"], config["d_model"])
-                torch.mps.synchronize()
+                sync()
                 t0 = time.time()
                 history = train(model, train_data, val_data, fpt=fpt, **cfg)
-                torch.mps.synchronize()
+                sync()
                 elapsed = time.time() - t0
                 training_throughput_avg = (cfg["steps"] * cfg["batch_size"] * model.block_size) / elapsed
                 tflops_avg_incl_eval = training_throughput_avg * fpt / 1e12
                 r_train = len(train_data) / len(train_text)
                 r_val = len(val_data) / len(val_text)
                 stamp = time.strftime("%Y%m%d-%H%M%S")
-                run = f"{transformer.__name__}_{name}_compile{int(use_compile)}_amp{int(amp)}"
-                peak = PEAK_TFLOPS[amp]
+                run = f"{transformer.__name__}_{name}_compile{int(use_compile)}_amp{int(amp)}{suffix}"
+                peak = PEAK_TFLOPS.get(device, {}).get(amp)
                 log = {
                     "name": run,
                     "date": stamp,
@@ -173,9 +193,9 @@ if __name__ == "__main__":
                     "tflops_avg_incl_eval": tflops_avg_incl_eval,
                     "peak_tflops": peak,
                     "history": [dict(step=s, train=t, val=v, train_per_char=t * r_train, val_per_char=v * r_val, training_throughput=ttp,
-                                     tflops=ttp * fpt / 1e12, mfu=ttp * fpt / 1e12 / peak)
+                                     tflops=ttp * fpt / 1e12, mfu=ttp * fpt / 1e12 / peak if peak else None)
                                 for s, t, v, ttp in history],
                 }
                 with open(LOG_DIR / f"{stamp}_{run}.json", "w") as f:
                     json.dump(log, f, indent=2)
-                torch.save({"model": raw_model.state_dict(), "config": config, **tok_state}, CKPT_DIR / f"cervantes_{transformer.__name__}_{name}.pt")
+                torch.save({"model": raw_model.state_dict(), "config": config, **tok_state}, CKPT_DIR / f"cervantes_{transformer.__name__}_{name}{suffix}.pt")
