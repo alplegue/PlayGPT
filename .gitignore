@@ -4,6 +4,6 @@ logs
 .DS_Store
 **/.DS_Store
 *.pt
-analysis.ipynb
 ssh_colab*
 *.egg-info
+experiments/**/*.ipynb
