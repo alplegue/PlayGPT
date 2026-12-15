@@ -20,7 +20,7 @@ from tfm.model_optimized import DecoderOnlyTransformerOpt
 from tfm import ROOT
 
 PATH = ROOT / "data/quijote.txt"
-LOG_DIR = ROOT / "logs"
+LOG_DIR = ROOT / "logs/train"
 CKPT_DIR = ROOT / "checkpoints"
 PERMITTED = set("abcdefghijklmnñopqrstuvwxyzáéíóúü"
                "ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚÜ"
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     parser.add_argument("--tag", default="", help="suffix for the checkpoint/log name, so the default checkpoints are not overwritten")
     args = parser.parse_args()
 
-    LOG_DIR.mkdir(exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "mps"
     text = load_text(PATH)
     n = int(0.9 * len(text))
