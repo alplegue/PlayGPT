@@ -44,7 +44,6 @@ logs/           Git-ignored run logs
 figures/        Published results
   training/     Training benchmark and loss curves
   sensitivity/  Compression and healing results
-learning/       Coursework: Karpathy's Zero to Hero (micrograd, makemore) and TensorKrowch tutorials
 ```
 
 ## Setup
@@ -119,4 +118,4 @@ The tests cover `MPOLinear` construction, TT-SVD exactness and truncation error 
 
 ## Background
 
-The project grew out of working through Andrej Karpathy's [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html) series. That coursework is kept in `learning/`. After building the decoder, the next step was learning tensor-network methods with [TensorKrowch](https://github.com/joserapa98/tensorkrowch) and applying them to compress the model.
+The project grew out of working through Andrej Karpathy's [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html) series. After building the decoder, the next step was learning tensor-network methods with [TensorKrowch](https://github.com/joserapa98/tensorkrowch) and applying them to compress the model.

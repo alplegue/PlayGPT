@@ -7,3 +7,4 @@ logs
 ssh_colab*
 *.egg-info
 experiments/**/*.ipynb
+learning/
